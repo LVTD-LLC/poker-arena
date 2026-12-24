@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.env*
+candidates.json
+extra.json
+pilot*.json*
+live/
+live-results.jsonl

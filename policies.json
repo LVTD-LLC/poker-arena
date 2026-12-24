@@ -1,0 +1,34 @@
+{
+  "nvidia/nemotron-3.5-lightning:free": {
+    "margin": 0.15,
+    "raise": 2.0,
+    "jam": 0.75,
+    "bluff": 0.2,
+    "size": 1.5,
+    "position": 0.1
+  },
+  "particle-ai/particle-1:free": {
+    "margin": 0.02,
+    "raise": 1.8,
+    "jam": 0.72,
+    "bluff": 0.08,
+    "size": 0.75,
+    "position": 0.08
+  },
+  "liquid/lfm-3-1.7b:free": {
+    "margin": 0.1,
+    "raise": 2.0,
+    "jam": 0.7,
+    "bluff": 0.3,
+    "size": 1.5,
+    "position": 0.1
+  },
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {
+    "margin": 0.1,
+    "raise": 2.0,
+    "jam": 0.7,
+    "bluff": 0.0,
+    "size": 1.0,
+    "position": 0.1
+  }
+}

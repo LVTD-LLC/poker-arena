@@ -1,0 +1,5 @@
+[project]
+name = "poker-arena"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["pokerkit==0.7.9", "phevaluator==0.6.0"]
