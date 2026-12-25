@@ -1,4 +1,5 @@
-"""Only zero-price, named free routes. No model-generated code execution."""
+"""Named routes only: zero-price free ones, or cheap paid ones under a price cap.
+No model-generated code execution."""
 
 import json
 import os
@@ -15,6 +16,16 @@ MODELS = [
     "particle-ai/particle-1:free",
     "google/gemma-4-26b-a4b-it:free",
 ]
+# Cheap paid routes for live play, with the lowest reasoning effort each accepts.
+PAID = {
+    "deepseek/deepseek-v4.1-flash-1214": "none",
+    "z-ai/glm-5.3-flash": "low",
+    "qwen/qwen3.7-flash": "none",
+    "openai/gpt-oss-20b": "low",
+    "google/gemma-4-26b-a4b-it": "none",
+    "mistralai/mistral-nemo": "none",
+}
+PAID_PRICE = 0.5  # USD per million tokens, prompt and completion
 PROMPT = """Design a winning strategy for a no-limit Texas Holdem play-money tournament.
 3-5 players, 10000 chips each, blinds 250/500 double every 4 hands, winner takes all.
 Return ONLY a JSON object with these numeric keys:
@@ -28,18 +39,25 @@ Equity is sampled vs random hands, incorporating ties. Raise and jam take priori
 last = 0
 
 
-def ask(model, prompt):
+def call(model, prompt):
+    """Return (text, cost in USD). Free routes must cost nothing."""
     global last
-    if model not in MODELS or not model.endswith(":free"):
-        raise ValueError("not an approved free route")
-    time.sleep(max(0, last + 3.2 - time.monotonic()))
-    last = time.monotonic()
+    if model in PAID:
+        effort, price = PAID[model], PAID_PRICE
+        limit = 600 if effort == "none" else 1500  # room for forced reasoning
+    elif model in MODELS and model.endswith(":free"):
+        effort, price, limit = "low", 0, 8192
+        time.sleep(max(0, last + 3.2 - time.monotonic()))
+        last = time.monotonic()
+    else:
+        raise ValueError("not an approved route")
     body = {
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
-        "max_tokens": 8192,
-        "reasoning": {"effort": "low"},
-        "provider": {"max_price": {"prompt": 0, "completion": 0}},
+        "max_tokens": limit,
+        "reasoning": {"effort": effort},
+        "usage": {"include": True},
+        "provider": {"max_price": {"prompt": price, "completion": price}},
     }
     req = urllib.request.Request(
         "https://openrouter.ai/api/v1/chat/completions",
@@ -49,12 +67,24 @@ def ask(model, prompt):
             "Content-Type": "application/json",
         },
     )
-    with urllib.request.urlopen(req, timeout=110) as response:
+    with urllib.request.urlopen(req, timeout=60 if price else 110) as response:
         data = json.load(response)
+    text = data["choices"][0]["message"]["content"] or ""
+    if price:
+        return text, float(data["usage"]["cost"])  # fail closed if unreported
     if data.get("usage", {}).get("cost", 0) != 0:
         raise RuntimeError("unexpected cost")
-    raw = data["choices"][0]["message"]["content"] or ""
+    return text, 0.0
+
+
+def parse(raw):
     return json.loads(raw[raw.index("{") : raw.rindex("}") + 1])
+
+
+def ask(model, prompt):
+    if model in PAID:
+        raise ValueError("paid routes need a spend budget; use pilot.py")
+    return parse(call(model, prompt)[0])
 
 
 def validate(p):

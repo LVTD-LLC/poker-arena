@@ -65,13 +65,28 @@ def decide(v, p, rng):
     return "call" if not v["call"] or e >= v["call"] / pot + p["margin"] else "fold"
 
 
+LIVE = """Win a play-money no-limit Texas Holdem tournament. Blinds double every four
+hands. Seats listed clockwise ending with button; stacks, bets and active follow
+that order. Bets are this street; call is extra chips owed. Return ONLY JSON
+{"action":"call"} (also checks), {"action":"fold"} (only if facing a bet), or
+{"action":INTEGER} for a raise TO an amount from minimum to maximum inclusive
+(not allowed when null). History: street, seat, action.\n"""
+
+
+def legal(v, a):
+    return (
+        (a == "call" and type(a) is str)
+        or (a == "fold" and type(a) is str and v["call"] > 0)
+        or (
+            type(a) is int
+            and v["minimum"] is not None
+            and v["minimum"] <= a <= v["maximum"]
+        )
+    )
+
+
 def live(v, model):
-    prompt = """Win a play-money no-limit Texas Holdem tournament. Blinds double every four
-hands. Seats listed clockwise ending with button. Bets are this street; call is extra
-chips owed. Return ONLY JSON {"action":"call"} (also checks), {"action":"fold"}
-(only if facing a bet), or {"action":INTEGER} for a raise TO an amount from minimum
-to maximum inclusive (not allowed when null). History: street, seat, action.\n"""
-    return ask(model, prompt + json.dumps(v))["action"]
+    return ask(model, LIVE + json.dumps(v))["action"]
 
 
 def play(seed, policies, remote=None):

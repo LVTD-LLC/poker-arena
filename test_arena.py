@@ -42,7 +42,7 @@ class Tests(unittest.TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
 
-        from pilot import resume
+        from pilot import Budget, Stop, resume
 
         with TemporaryDirectory() as d:
             path = Path(d) / "1.jsonl"
@@ -51,8 +51,49 @@ class Tests(unittest.TestCase):
             def shove(v, name):
                 return v["maximum"] or "call"
 
-            with self.assertRaises(SystemExit):
-                resume(path, players, 1, [1], shove)
-            result = resume(path, players, 1, [50], shove)
+            def paid(v, name):
+                return shove(v, name), {"cost": 0.25}
+
+            with self.assertRaises(Stop):
+                resume(path, players, 1, Budget(1, 1), paid)
+            budget = Budget(50, 9, 0.25)
+            result = resume(path, players, 1, budget, paid)
+            self.assertGreater(budget.spent.value, 0.25)
+            for name in players:
+                self.assertFalse(result["stats"][name].pop("illegal"))
+                del result["stats"][name]["cost"], result["stats"][name]["seconds"]
             self.assertEqual(result, play(1, players, shove))
-            self.assertEqual(result, resume(path, players, 1, [0]))
+            with self.assertRaises(Stop):
+                resume(Path(d) / "2.jsonl", players, 2, Budget(50, 0.3, 0.3), paid)
+
+    def test_bad_answers(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from pilot import Budget, resume
+
+        with TemporaryDirectory() as d:
+            path = Path(d) / "1.jsonl"
+            players = dict.fromkeys("abc", P)
+            row = resume(path, players, 1, Budget(999), lambda *_: ("raise", {}))
+            stats = row["stats"]
+            self.assertEqual(
+                sum(s["illegal"] for s in stats.values()),
+                sum(s["actions"] for s in stats.values()),
+            )
+            self.assertFalse(any(s["raise"] for s in stats.values()))
+            self.assertEqual(row, resume(path, players, 1, Budget(0)))
+
+            def passive(v, name):
+                return "fold" if v["call"] else "check", {}
+
+            row = resume(Path(d) / "2.jsonl", players, 1, Budget(999), passive)
+            self.assertFalse(any(s["illegal"] for s in row["stats"].values()))
+
+    def test_routes(self):
+        from router import PAID, call
+
+        with self.assertRaises(ValueError):
+            call("openai/gpt-6.3-astra", "hello")
+        with self.assertRaises(ValueError):
+            ask(next(iter(PAID)), "hello")
