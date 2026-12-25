@@ -1,0 +1,8 @@
+[
+  "deepseek/deepseek-v4.1-flash-1214",
+  "z-ai/glm-5.3-flash",
+  "qwen/qwen3.7-flash",
+  "openai/gpt-oss-20b",
+  "google/gemma-4-26b-a4b-it",
+  "mistralai/mistral-nemo"
+]

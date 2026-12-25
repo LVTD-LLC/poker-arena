@@ -23,4 +23,10 @@ for name in sorted(names, key=lambda x: -sum(r["winner"] == x for r in rows)):
         f"{name}: {stats['wins']} wins ({p:.1%}, Wilson 95% {center - width:.1%}–{center + width:.1%}), "
         f"VPIP {stats['vpip'] / stats['hands']:.1%}, raises/actions {stats['raise'] / stats['actions']:.1%}, "
         f"{stats['actions']} decisions"
+        + (
+            f", unusable answers {stats['illegal'] / stats['actions']:.1%}, "
+            f"${stats['cost']:.2f}, {stats['seconds'] / stats['actions']:.1f}s/decision"
+            if "seconds" in stats
+            else ""
+        )
     )
